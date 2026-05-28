@@ -437,6 +437,344 @@ function RankingScreen() {
   );
 }
 
+function TermsScreen() {
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 p-4 md:p-8">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <header className="space-y-3">
+          <a
+            href="/"
+            className="inline-flex rounded-xl border bg-white px-4 py-2 text-sm font-bold hover:bg-slate-100"
+          >
+            ← Volver a la polla
+          </a>
+
+          <h1 className="text-3xl md:text-5xl font-black tracking-tight">
+            Términos y condiciones
+          </h1>
+
+          <p className="text-slate-600">Polla Mundialista El Toke</p>
+        </header>
+
+        <Card className="rounded-2xl shadow-sm">
+          <CardContent className="p-6 md:p-8 space-y-8 leading-relaxed">
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                1. ¿Qué es la Polla Mundialista El Toke?
+              </h2>
+              <p>
+                La Polla Mundialista El Toke es una dinámica promocional y
+                recreativa organizada por El Toke para sus clientes activos
+                durante la temporada mundialista.
+              </p>
+              <p className="mt-3">
+                La dinámica consiste en registrar una predicción sobre el
+                desempeño de las selecciones en el Mundial, incluyendo
+                posiciones de grupo, ganadores de rondas, campeón y tercer
+                puesto.
+              </p>
+              <p className="mt-3 font-semibold">
+                Esta actividad no es una apuesta, no implica pago adicional por
+                participar y no entrega premios en dinero.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                2. Quiénes pueden participar
+              </h2>
+              <p>
+                Podrán participar únicamente clientes activos de El Toke que
+                cumplan estas condiciones:
+              </p>
+              <ul className="list-disc pl-6 mt-3 space-y-2">
+                <li>
+                  Estar presentes en El Toke el día en que llenan la predicción.
+                </li>
+                <li>
+                  Tener un ensayo programado o realizado ese mismo día.
+                </li>
+                <li>Registrar sus datos completos en el formulario oficial.</li>
+                <li>
+                  Realizar una sola predicción por banda o agrupación, salvo
+                  autorización expresa de El Toke.
+                </li>
+                <li>
+                  Completar la predicción antes de la fecha y hora límite
+                  definida por El Toke.
+                </li>
+              </ul>
+              <p className="mt-3">
+                El Toke podrá verificar que el participante o banda haya tenido
+                un ensayo activo el día del registro.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                3. Beneficio por participar
+              </h2>
+              <p>
+                Los participantes válidos recibirán{" "}
+                <strong>30 minutos adicionales en su próximo ensayo</strong>,
+                siempre que dicho próximo ensayo sea de mínimo{" "}
+                <strong>dos horas</strong>.
+              </p>
+              <ul className="list-disc pl-6 mt-3 space-y-2">
+                <li>
+                  El beneficio aplica una sola vez por participante o banda
+                  registrada.
+                </li>
+                <li>
+                  No es acumulable con otros beneficios, promociones o
+                  descuentos, salvo autorización de El Toke.
+                </li>
+                <li>No es canjeable por dinero.</li>
+                <li>
+                  No puede ser transferido a otra banda sin autorización de El
+                  Toke.
+                </li>
+                <li>
+                  Debe redimirse en un ensayo posterior de mínimo dos horas.
+                </li>
+                <li>
+                  La disponibilidad del horario adicional estará sujeta a la
+                  agenda y disponibilidad de salas de El Toke.
+                </li>
+                <li>
+                  El Toke podrá establecer una fecha máxima de redención del
+                  beneficio.
+                </li>
+              </ul>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                4. Cómo funciona la predicción
+              </h2>
+              <p>La predicción incluye:</p>
+              <ul className="list-disc pl-6 mt-3 space-y-2">
+                <li>Posiciones de cada selección en su grupo.</li>
+                <li>Ganadores de la ronda de 32.</li>
+                <li>Ganadores de octavos.</li>
+                <li>Ganadores de cuartos.</li>
+                <li>Ganadores de semifinales.</li>
+                <li>Campeón.</li>
+                <li>Tercer puesto.</li>
+              </ul>
+              <p className="mt-3">
+                Una vez registrada la predicción, el participante recibirá un
+                correo de confirmación. Después de confirmar la predicción, esta
+                no podrá modificarse, salvo autorización de El Toke por error
+                técnico evidente.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                5. Sobre los mejores terceros
+              </h2>
+              <p>
+                Para simplificar la dinámica, esta polla no pide seleccionar
+                mejores terceros.
+              </p>
+              <p className="mt-3">
+                Por eso, cuando el bracket oficial del Mundial incluya un cruce
+                contra un mejor tercero, en el bracket simplificado de El Toke
+                el equipo correspondiente pasa directo a la siguiente ronda
+                dentro de la dinámica.
+              </p>
+              <p className="mt-3">
+                Estos pases directos hacen parte de las reglas internas de la
+                Polla Mundialista El Toke y pueden sumar puntos según la tabla
+                de puntuación.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                6. Sistema de puntos
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full border border-slate-200 text-sm">
+                  <thead className="bg-slate-100">
+                    <tr>
+                      <th className="border border-slate-200 p-3 text-left">
+                        Acierto
+                      </th>
+                      <th className="border border-slate-200 p-3 text-right">
+                        Puntos
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="border p-3">
+                        Posición exacta de una selección en fase de grupos
+                      </td>
+                      <td className="border p-3 text-right">5</td>
+                    </tr>
+                    <tr>
+                      <td className="border p-3">
+                        Ganador correcto en ronda de 32
+                      </td>
+                      <td className="border p-3 text-right">4</td>
+                    </tr>
+                    <tr>
+                      <td className="border p-3">
+                        Ganador correcto en octavos
+                      </td>
+                      <td className="border p-3 text-right">6</td>
+                    </tr>
+                    <tr>
+                      <td className="border p-3">
+                        Ganador correcto en cuartos
+                      </td>
+                      <td className="border p-3 text-right">10</td>
+                    </tr>
+                    <tr>
+                      <td className="border p-3">
+                        Ganador correcto en semifinales / finalista correcto
+                      </td>
+                      <td className="border p-3 text-right">15</td>
+                    </tr>
+                    <tr>
+                      <td className="border p-3">Campeón correcto</td>
+                      <td className="border p-3 text-right">30</td>
+                    </tr>
+                    <tr>
+                      <td className="border p-3">Tercer puesto correcto</td>
+                      <td className="border p-3 text-right">15</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                7. Actualización del ranking
+              </h2>
+              <p>
+                El Toke actualizará el ranking de acuerdo con el avance real del
+                Mundial y con los resultados que hayan sido marcados como
+                cerrados dentro del sistema.
+              </p>
+              <p className="mt-3">
+                El ranking podrá mostrarse en las instalaciones de El Toke,
+                redes sociales, página web o canales digitales.
+              </p>
+              <p className="mt-3">
+                El ranking podrá incluir nombre del participante, nombre de la
+                banda y puntaje. No se publicarán correos electrónicos ni datos
+                privados de contacto.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                8. Criterios de desempate
+              </h2>
+              <p>
+                En caso de empate en puntos, se aplicarán estos criterios, en
+                este orden:
+              </p>
+              <ol className="list-decimal pl-6 mt-3 space-y-2">
+                <li>Mayor cantidad de aciertos en campeón.</li>
+                <li>Mayor cantidad de aciertos en tercer puesto.</li>
+                <li>Mayor cantidad de finalistas correctos.</li>
+                <li>Mayor cantidad de semifinalistas correctos.</li>
+                <li>Mayor cantidad de aciertos en cuartos.</li>
+                <li>Mayor cantidad de aciertos en octavos.</li>
+                <li>
+                  Mayor cantidad de posiciones exactas acertadas en fase de
+                  grupos.
+                </li>
+                <li>Predicción registrada primero en el sistema.</li>
+              </ol>
+              <p className="mt-3">
+                Si después de aplicar todos los criterios el empate continúa, El
+                Toke podrá declarar empate o definir un mecanismo adicional de
+                desempate recreativo.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                9. Correos y comunicaciones
+              </h2>
+              <p>Al registrar su predicción, el participante acepta recibir:</p>
+              <ul className="list-disc pl-6 mt-3 space-y-2">
+                <li>Correo de confirmación de su predicción.</li>
+                <li>
+                  Correos informativos relacionados con actualizaciones
+                  importantes de la dinámica.
+                </li>
+                <li>
+                  Comunicaciones sobre cambios de puntaje, ranking o cierre de
+                  etapas.
+                </li>
+              </ul>
+              <p className="mt-3">
+                El Toke no enviará correos innecesarios por cada partido
+                individual, salvo que lo considere necesario para el desarrollo
+                de la dinámica.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                10. Errores, modificaciones o ajustes
+              </h2>
+              <p>
+                El Toke podrá corregir errores técnicos, errores de digitación,
+                fallas del sistema o inconsistencias evidentes en el registro de
+                datos.
+              </p>
+              <p className="mt-3">
+                También podrá ajustar el funcionamiento de la dinámica si se
+                presentan cambios oficiales en el calendario, resultados,
+                grupos, partidos, formato del Mundial o cualquier situación
+                externa que afecte el desarrollo normal de la polla.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                11. Uso responsable y carácter recreativo
+              </h2>
+              <p>
+                Esta dinámica tiene carácter recreativo, promocional y de
+                entretenimiento para clientes de El Toke.
+              </p>
+              <p className="mt-3 font-semibold">
+                La participación no implica compra de boletos, apuestas, rifas,
+                sorteos ni juegos de azar. El beneficio otorgado corresponde a
+                tiempo adicional de ensayo bajo las condiciones descritas.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-black mb-3">
+                12. Aceptación de términos
+              </h2>
+              <p>
+                Al registrar la predicción, el participante declara que leyó,
+                entendió y acepta estos términos y condiciones.
+              </p>
+              <p className="mt-3">
+                También acepta que El Toke pueda usar el nombre de la banda,
+                nombre del participante y puntaje dentro del ranking público de
+                la dinámica.
+              </p>
+            </section>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
 function PredictionForm() {
   const [step, setStep] = useState(0);
   const [info, setInfo] = useState({ name: "", band: "", email: "" });
@@ -451,6 +789,7 @@ function PredictionForm() {
 
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const seeds = useMemo(() => getSeeds(rankings), [rankings]);
 
@@ -557,6 +896,7 @@ function PredictionForm() {
       campeon: champion,
       tercerPuesto: third,
     },
+    acceptedTerms,
     createdAt: new Date().toISOString(),
   };
 
@@ -687,6 +1027,11 @@ Campeón: ${champion}`
       return;
     }
 
+    if (!acceptedTerms) {
+      alert("Debes aceptar los términos y condiciones para registrar tu predicción.");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       setSubmitted(false);
@@ -726,6 +1071,13 @@ Campeón: ${champion}`
           </div>
 
           <div className="flex gap-3 items-center">
+            <a
+              href="/terminos"
+              className="rounded-xl border bg-white px-4 py-2 text-sm font-bold hover:bg-slate-100"
+            >
+              Términos
+            </a>
+
             <a
               href="/ranking"
               className="rounded-xl border bg-white px-4 py-2 text-sm font-bold hover:bg-slate-100"
@@ -970,6 +1322,35 @@ Campeón: ${champion}`
             <Card className="rounded-2xl shadow-sm">
               <CardContent className="p-6 space-y-6">
                 {!submitted && (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={acceptedTerms}
+                        onChange={(event) =>
+                          setAcceptedTerms(event.target.checked)
+                        }
+                        className="mt-1 h-5 w-5"
+                      />
+                      <span className="text-sm text-slate-700">
+                        Acepto los{" "}
+                        <a
+                          href="/terminos"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-bold text-emerald-700 underline"
+                        >
+                          términos y condiciones
+                        </a>{" "}
+                        de la Polla Mundialista El Toke. Entiendo que debo ser
+                        cliente activo, estar en El Toke el día del registro y
+                        tener un ensayo ese mismo día.
+                      </span>
+                    </label>
+                  </div>
+                )}
+
+                {!submitted && (
                   <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
                       <h3 className="text-xl font-black text-emerald-900">
@@ -984,7 +1365,7 @@ Campeón: ${champion}`
                     <Button
                       className="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-3"
                       onClick={submitPrediction}
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || !acceptedTerms}
                     >
                       {isSubmitting
                         ? "Registrando..."
@@ -1109,7 +1490,7 @@ Campeón: ${champion}`
                     <Button
                       className="rounded-xl"
                       onClick={submitPrediction}
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || !acceptedTerms}
                     >
                       {isSubmitting
                         ? "Registrando..."
@@ -1156,10 +1537,14 @@ Campeón: ${champion}`
 }
 
 export default function App() {
-  const isRanking = window.location.pathname.toLowerCase().includes("ranking");
+  const path = window.location.pathname.toLowerCase();
 
-  if (isRanking) {
+  if (path.includes("ranking")) {
     return <RankingScreen />;
+  }
+
+  if (path.includes("terminos")) {
+    return <TermsScreen />;
   }
 
   return <PredictionForm />;
