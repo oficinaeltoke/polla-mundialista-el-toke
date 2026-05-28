@@ -58,12 +58,14 @@ const round16 = [
 
 function emptyRanking() {
   const obj = {};
+
   GROUP_KEYS.forEach((groupKey) => {
     obj[groupKey] = {};
     GROUPS[groupKey].forEach((team) => {
       obj[groupKey][team] = "";
     });
   });
+
   return obj;
 }
 
@@ -76,6 +78,7 @@ function getSeeds(rankings) {
         if (["1", "2", "3", "4"].includes(String(position))) {
           acc[String(position)] = team;
         }
+
         return acc;
       },
       {}
@@ -113,6 +116,7 @@ function GroupPositionSelect({ groupKey, team, rankings, setRankings }) {
       value={currentValue}
       onChange={(event) => {
         const value = event.target.value;
+
         setRankings((prev) => ({
           ...prev,
           [groupKey]: {
@@ -245,7 +249,7 @@ function RankingScreen() {
         throw new Error(data.message || "No se pudo cargar el ranking.");
       }
 
-      setRanking(data.ranking || "");
+      setRanking(data.ranking || []);
 
       const firstUpdate =
         data.ranking && data.ranking.length > 0
@@ -568,15 +572,118 @@ Campeón: ${champion}`
 
   const whatsappUrl = `https://wa.me/573015829287?text=${whatsappMessage}`;
 
-  const submitPrediction = async () => {
-    if (!info.name || !info.band || !info.email) {
-      alert("Completa nombre, banda y correo.");
-      setStep(0);
+  const screens = [
+    "Datos",
+    "Grupos",
+    "Ronda 32",
+    "Octavos",
+    "Cuartos",
+    "Semifinales",
+    "Final",
+    "Resumen",
+  ];
+
+  const isValidEmail = (email) => {
+    return /\S+@\S+\.\S+/.test(email);
+  };
+
+  const missingR32 = r32.filter((match) => !r32Resolved[match.id]);
+  const missingR16 = r16Pairs.filter((match) => !r16Winners[match.id]);
+  const missingQF = qfPairs.filter((match) => !qfWinners[match.id]);
+  const missingSF = sfPairs.filter((match) => !sfWinners[match.id]);
+
+  const getStepError = (stepToValidate) => {
+    if (stepToValidate === 0) {
+      if (!info.name || !info.band || !info.email) {
+        return "Completa nombre, banda y correo para continuar.";
+      }
+
+      if (!isValidEmail(info.email)) {
+        return "Escribe un correo válido para recibir la confirmación.";
+      }
+    }
+
+    if (stepToValidate === 1 && !validGroups) {
+      return "Completa todos los puestos de todos los grupos antes de continuar.";
+    }
+
+    if (stepToValidate === 2 && missingR32.length > 0) {
+      return "Falta elegir ganadores en la ronda de 32.";
+    }
+
+    if (stepToValidate === 3 && missingR16.length > 0) {
+      return "Falta elegir ganadores en octavos.";
+    }
+
+    if (stepToValidate === 4 && missingQF.length > 0) {
+      return "Falta elegir ganadores en cuartos.";
+    }
+
+    if (stepToValidate === 5 && missingSF.length > 0) {
+      return "Falta elegir ganadores en semifinales.";
+    }
+
+    if (stepToValidate === 6 && (!champion || !third)) {
+      return "Falta elegir campeón y tercer puesto.";
+    }
+
+    return "";
+  };
+
+  const canGoToStep = (targetStep) => {
+    if (targetStep <= step) return true;
+
+    for (let i = 0; i < targetStep; i++) {
+      if (getStepError(i)) return false;
+    }
+
+    return true;
+  };
+
+  const goToStep = (targetStep) => {
+    if (canGoToStep(targetStep)) {
+      setStep(targetStep);
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
-    if (!champion || !third) {
-      alert("Falta elegir campeón y tercer puesto.");
+    for (let i = 0; i < targetStep; i++) {
+      const error = getStepError(i);
+
+      if (error) {
+        alert(error);
+        setStep(i);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
+  };
+
+  const goNext = () => {
+    const error = getStepError(step);
+
+    if (error) {
+      alert(error);
+      return;
+    }
+
+    setStep(Math.min(step + 1, screens.length - 1));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const submitPrediction = async () => {
+    const firstError = (() => {
+      for (let i = 0; i <= 6; i++) {
+        const error = getStepError(i);
+        if (error) return { error, step: i };
+      }
+      return null;
+    })();
+
+    if (firstError) {
+      alert(firstError.error);
+      setStep(firstError.step);
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
@@ -604,17 +711,6 @@ Campeón: ${champion}`
       setIsSubmitting(false);
     }
   };
-
-  const screens = [
-    "Datos",
-    "Grupos",
-    "Ronda 32",
-    "Octavos",
-    "Cuartos",
-    "Semifinales",
-    "Final",
-    "Resumen",
-  ];
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 p-4 md:p-8">
@@ -648,7 +744,7 @@ Campeón: ${champion}`
           {screens.map((screen, index) => (
             <button
               key={screen}
-              onClick={() => setStep(index)}
+              onClick={() => goToStep(index)}
               className={`rounded-full px-3 py-2 text-center text-xs font-semibold transition ${
                 index === step
                   ? "bg-slate-900 text-white"
@@ -659,6 +755,12 @@ Campeón: ${champion}`
             </button>
           ))}
         </div>
+
+        {getStepError(step) && step !== 7 && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800 text-sm font-semibold">
+            {getStepError(step)}
+          </div>
+        )}
 
         <motion.div
           key={step}
@@ -867,6 +969,30 @@ Campeón: ${champion}`
           {step === 7 && (
             <Card className="rounded-2xl shadow-sm">
               <CardContent className="p-6 space-y-6">
+                {!submitted && (
+                  <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                      <h3 className="text-xl font-black text-emerald-900">
+                        Último paso: confirma tu predicción
+                      </h3>
+                      <p className="text-emerald-800 text-sm mt-1">
+                        Tu participación solo queda registrada cuando hagas clic
+                        en este botón.
+                      </p>
+                    </div>
+
+                    <Button
+                      className="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-3"
+                      onClick={submitPrediction}
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting
+                        ? "Registrando..."
+                        : "Confirmar y registrar predicción"}
+                    </Button>
+                  </div>
+                )}
+
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                   <div>
                     <h2 className="text-2xl font-black">
@@ -987,7 +1113,7 @@ Campeón: ${champion}`
                     >
                       {isSubmitting
                         ? "Registrando..."
-                        : "Listo, registrar predicción"}
+                        : "Confirmar y registrar predicción"}
                     </Button>
 
                     <a
@@ -1010,20 +1136,17 @@ Campeón: ${champion}`
             variant="outline"
             className="rounded-xl"
             disabled={step === 0}
-            onClick={() => setStep(step - 1)}
+            onClick={() => {
+              setStep(step - 1);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           >
             Atrás
           </Button>
 
           {step < screens.length - 1 && (
-            <Button
-              className="rounded-xl"
-              disabled={step === 1 && !validGroups}
-              onClick={() => setStep(Math.min(step + 1, screens.length - 1))}
-            >
-              {step === 1 && !validGroups
-                ? "Completa los grupos"
-                : "Siguiente"}
+            <Button className="rounded-xl" onClick={goNext}>
+              {getStepError(step) ? "Completa este paso" : "Siguiente"}
             </Button>
           )}
         </div>
@@ -1033,7 +1156,7 @@ Campeón: ${champion}`
 }
 
 export default function App() {
-  const isRanking = window.location.pathname.includes("ranking");
+  const isRanking = window.location.pathname.toLowerCase().includes("ranking");
 
   if (isRanking) {
     return <RankingScreen />;
