@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,8 @@ import { motion } from "framer-motion";
 
 const APPS_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbwk1qxw-OFMQTzvsUlu7R9_GJZuP1IZ4yLTkCrAD6WGlRyIj8QoeYmE_7qe1i5vu58w/exec";
+
+const RANKING_URL = `${APPS_SCRIPT_URL}?view=ranking`;
 
 const GROUPS = {
   A: ["México", "Sudáfrica", "Corea del Sur", "República Checa"],
@@ -213,7 +215,225 @@ Recuerda: en esta dinámica no se predicen mejores terceros. Por eso algunos equ
 El Toke`;
 }
 
-export default function PollaMundialistaElToke() {
+function formatDate(value) {
+  if (!value) return "Sin actualizar";
+
+  try {
+    return new Date(value).toLocaleString("es-CO", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  } catch {
+    return String(value);
+  }
+}
+
+function RankingScreen() {
+  const [ranking, setRanking] = useState([]);
+  const [lastUpdate, setLastUpdate] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadRanking() {
+    try {
+      setError("");
+
+      const response = await fetch(RANKING_URL);
+      const data = await response.json();
+
+      if (!data.ok) {
+        throw new Error(data.message || "No se pudo cargar el ranking.");
+      }
+
+      setRanking(data.ranking || "");
+
+      const firstUpdate =
+        data.ranking && data.ranking.length > 0
+          ? data.ranking[0].ultimaActualizacion
+          : "";
+
+      setLastUpdate(firstUpdate);
+    } catch (err) {
+      console.error(err);
+      setError(
+        "No pudimos cargar el ranking. Revisa que Apps Script esté implementado con la versión actual."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadRanking();
+
+    const interval = setInterval(() => {
+      loadRanking();
+    }, 60000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const topThree = ranking.slice(0, 3);
+  const rest = ranking.slice(3, 12);
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-white p-6 md:p-10 overflow-hidden">
+      <div className="max-w-7xl mx-auto space-y-8">
+        <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-white/10 pb-6">
+          <div>
+            <div className="text-emerald-400 text-lg md:text-2xl font-black uppercase tracking-[0.25em]">
+              El Toke
+            </div>
+            <h1 className="text-4xl md:text-7xl font-black tracking-tight mt-2">
+              Polla Mundialista
+            </h1>
+            <p className="text-slate-300 text-lg md:text-2xl mt-3">
+              Ranking en vivo
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-right">
+            <div className="text-slate-400 text-sm uppercase tracking-wide">
+              Última actualización
+            </div>
+            <div className="text-xl md:text-2xl font-bold">
+              {formatDate(lastUpdate)}
+            </div>
+          </div>
+        </header>
+
+        {loading && (
+          <div className="rounded-3xl bg-white/5 border border-white/10 p-10 text-center text-2xl">
+            Cargando ranking...
+          </div>
+        )}
+
+        {error && (
+          <div className="rounded-3xl bg-red-500/10 border border-red-400/30 p-8 text-red-200 text-xl">
+            {error}
+          </div>
+        )}
+
+        {!loading && !error && ranking.length === 0 && (
+          <div className="rounded-3xl bg-white/5 border border-white/10 p-10 text-center text-2xl">
+            Todavía no hay ranking publicado.
+          </div>
+        )}
+
+        {!loading && !error && ranking.length > 0 && (
+          <>
+            <section className="grid md:grid-cols-3 gap-5">
+              {topThree.map((item, index) => {
+                const medal = index === 0 ? "🏆" : index === 1 ? "🥈" : "🥉";
+
+                return (
+                  <motion.div
+                    key={`${item.email}-${item.posicion}`}
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                    className={`rounded-3xl border p-6 md:p-8 ${
+                      index === 0
+                        ? "bg-emerald-400 text-slate-950 border-emerald-300"
+                        : "bg-white/10 border-white/10"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="text-5xl">{medal}</div>
+                      <div className="text-4xl md:text-5xl font-black">
+                        #{item.posicion}
+                      </div>
+                    </div>
+
+                    <div className="mt-8">
+                      <div className="text-3xl md:text-4xl font-black leading-tight">
+                        {item.banda || "Sin banda"}
+                      </div>
+                      <div
+                        className={`text-xl mt-2 ${
+                          index === 0 ? "text-slate-800" : "text-slate-300"
+                        }`}
+                      >
+                        {item.nombre}
+                      </div>
+                    </div>
+
+                    <div className="mt-8 flex items-end justify-between">
+                      <div>
+                        <div
+                          className={`text-sm uppercase tracking-wide ${
+                            index === 0 ? "text-slate-700" : "text-slate-400"
+                          }`}
+                        >
+                          Puntos
+                        </div>
+                        <div className="text-6xl md:text-7xl font-black">
+                          {item.puntos}
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <div
+                          className={`text-xs uppercase tracking-wide ${
+                            index === 0 ? "text-slate-700" : "text-slate-400"
+                          }`}
+                        >
+                          Campeón
+                        </div>
+                        <div className="font-bold text-lg">
+                          {item.campeon || "-"}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </section>
+
+            <section className="rounded-3xl bg-white/5 border border-white/10 overflow-hidden">
+              <div className="grid grid-cols-12 gap-3 px-6 py-4 bg-white/10 text-slate-300 text-sm uppercase tracking-wide font-bold">
+                <div className="col-span-1">#</div>
+                <div className="col-span-5">Banda</div>
+                <div className="col-span-3">Participante</div>
+                <div className="col-span-2 text-right">Puntos</div>
+                <div className="col-span-1 text-right">🏆</div>
+              </div>
+
+              {rest.map((item) => (
+                <div
+                  key={`${item.email}-${item.posicion}`}
+                  className="grid grid-cols-12 gap-3 px-6 py-4 border-t border-white/10 items-center text-xl"
+                >
+                  <div className="col-span-1 font-black text-slate-300">
+                    {item.posicion}
+                  </div>
+                  <div className="col-span-5 font-bold truncate">
+                    {item.banda || "Sin banda"}
+                  </div>
+                  <div className="col-span-3 text-slate-300 truncate">
+                    {item.nombre}
+                  </div>
+                  <div className="col-span-2 text-right font-black text-3xl">
+                    {item.puntos}
+                  </div>
+                  <div className="col-span-1 text-right text-slate-300 truncate">
+                    {item.campeon || "-"}
+                  </div>
+                </div>
+              ))}
+            </section>
+
+            <footer className="text-center text-slate-500 text-sm">
+              Esta pantalla se actualiza automáticamente cada 60 segundos.
+            </footer>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PredictionForm() {
   const [step, setStep] = useState(0);
   const [info, setInfo] = useState({ name: "", band: "", email: "" });
 
@@ -409,9 +629,18 @@ Campeón: ${champion}`
             </p>
           </div>
 
-          <div className="text-sm bg-white rounded-2xl shadow-sm border p-3">
-            Paso {step + 1} de {screens.length}:{" "}
-            <span className="font-bold">{screens[step]}</span>
+          <div className="flex gap-3 items-center">
+            <a
+              href="/ranking"
+              className="rounded-xl border bg-white px-4 py-2 text-sm font-bold hover:bg-slate-100"
+            >
+              Ver ranking
+            </a>
+
+            <div className="text-sm bg-white rounded-2xl shadow-sm border p-3">
+              Paso {step + 1} de {screens.length}:{" "}
+              <span className="font-bold">{screens[step]}</span>
+            </div>
           </div>
         </header>
 
@@ -801,4 +1030,14 @@ Campeón: ${champion}`
       </div>
     </div>
   );
+}
+
+export default function App() {
+  const isRanking = window.location.pathname.includes("ranking");
+
+  if (isRanking) {
+    return <RankingScreen />;
+  }
+
+  return <PredictionForm />;
 }
