@@ -1,0 +1,804 @@
+import React, { useMemo, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { motion } from "framer-motion";
+
+const APPS_SCRIPT_URL =
+  "https://script.google.com/macros/s/AKfycbwk1qxw-OFMQTzvsUlu7R9_GJZuP1IZ4yLTkCrAD6WGlRyIj8QoeYmE_7qe1i5vu58w/exec";
+
+const GROUPS = {
+  A: ["México", "Sudáfrica", "Corea del Sur", "República Checa"],
+  B: ["Canadá", "Bosnia y Herzegovina", "Catar", "Suiza"],
+  C: ["Brasil", "Marruecos", "Haití", "Escocia"],
+  D: ["Estados Unidos", "Paraguay", "Australia", "Turquía"],
+  E: ["Alemania", "Curazao", "Costa de Marfil", "Ecuador"],
+  F: ["Países Bajos", "Japón", "Suecia", "Túnez"],
+  G: ["Bélgica", "Egipto", "Irán", "Nueva Zelanda"],
+  H: ["España", "Cabo Verde", "Arabia Saudita", "Uruguay"],
+  I: ["Francia", "Senegal", "Irak", "Noruega"],
+  J: ["Argentina", "Argelia", "Austria", "Jordania"],
+  K: ["Portugal", "R. D. del Congo", "Uzbekistán", "Colombia"],
+  L: ["Inglaterra", "Croacia", "Ghana", "Panamá"],
+};
+
+const GROUP_KEYS = Object.keys(GROUPS);
+
+const r32 = [
+  { id: "M73", left: "A2", right: "B2", label: "Ronda 32 - Partido 1" },
+  { id: "M74", left: "E1", right: "BYE", label: "E1 pasa directo" },
+  { id: "M75", left: "F1", right: "C2", label: "Ronda 32 - Partido 2" },
+  { id: "M76", left: "C1", right: "F2", label: "Ronda 32 - Partido 3" },
+  { id: "M77", left: "I1", right: "BYE", label: "I1 pasa directo" },
+  { id: "M78", left: "E2", right: "I2", label: "Ronda 32 - Partido 4" },
+  { id: "M79", left: "A1", right: "BYE", label: "A1 pasa directo" },
+  { id: "M80", left: "L1", right: "BYE", label: "L1 pasa directo" },
+  { id: "M81", left: "D1", right: "BYE", label: "D1 pasa directo" },
+  { id: "M82", left: "G1", right: "BYE", label: "G1 pasa directo" },
+  { id: "M83", left: "K2", right: "L2", label: "Ronda 32 - Partido 5" },
+  { id: "M84", left: "H1", right: "J2", label: "Ronda 32 - Partido 6" },
+  { id: "M85", left: "B1", right: "BYE", label: "B1 pasa directo" },
+  { id: "M86", left: "J1", right: "H2", label: "Ronda 32 - Partido 7" },
+  { id: "M87", left: "K1", right: "BYE", label: "K1 pasa directo" },
+  { id: "M88", left: "D2", right: "G2", label: "Ronda 32 - Partido 8" },
+];
+
+const round16 = [
+  ["M73", "M75"],
+  ["M74", "M77"],
+  ["M76", "M78"],
+  ["M79", "M80"],
+  ["M83", "M84"],
+  ["M81", "M82"],
+  ["M86", "M88"],
+  ["M85", "M87"],
+];
+
+function emptyRanking() {
+  const obj = {};
+  GROUP_KEYS.forEach((groupKey) => {
+    obj[groupKey] = {};
+    GROUPS[groupKey].forEach((team) => {
+      obj[groupKey][team] = "";
+    });
+  });
+  return obj;
+}
+
+function getSeeds(rankings) {
+  const seeds = {};
+
+  GROUP_KEYS.forEach((groupKey) => {
+    const byPosition = Object.entries(rankings[groupKey] || {}).reduce(
+      (acc, [team, position]) => {
+        if (["1", "2", "3", "4"].includes(String(position))) {
+          acc[String(position)] = team;
+        }
+        return acc;
+      },
+      {}
+    );
+
+    seeds[`${groupKey}1`] = byPosition["1"] || `${groupKey}1`;
+    seeds[`${groupKey}2`] = byPosition["2"] || `${groupKey}2`;
+  });
+
+  return seeds;
+}
+
+function seedName(code, seeds) {
+  if (code === "BYE") return "Pasa directo";
+  return seeds[code] || code;
+}
+
+function GroupPositionSelect({ groupKey, team, rankings, setRankings }) {
+  const currentValue = rankings[groupKey][team];
+
+  const usedByOtherTeams = new Set(
+    Object.entries(rankings[groupKey])
+      .filter(([otherTeam]) => otherTeam !== team)
+      .map(([, position]) => position)
+      .filter(Boolean)
+  );
+
+  const options = ["1", "2", "3", "4"].filter(
+    (position) => position === currentValue || !usedByOtherTeams.has(position)
+  );
+
+  return (
+    <select
+      className="w-24 rounded-md border border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
+      value={currentValue}
+      onChange={(event) => {
+        const value = event.target.value;
+        setRankings((prev) => ({
+          ...prev,
+          [groupKey]: {
+            ...prev[groupKey],
+            [team]: value,
+          },
+        }));
+      }}
+    >
+      <option value="">Puesto</option>
+      {options.map((position) => (
+        <option key={position} value={position}>
+          {position}°
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function getGroupError(groupRankings) {
+  const values = Object.values(groupRankings).filter(Boolean);
+
+  const repeated = values.find(
+    (value, index) => values.indexOf(value) !== index
+  );
+
+  if (repeated) return `Hay dos equipos marcados en el puesto ${repeated}.`;
+
+  if (values.length > 0 && values.length < 4) {
+    return "Faltan puestos por elegir.";
+  }
+
+  const required = ["1", "2", "3", "4"];
+  const missing = required.filter((position) => !values.includes(position));
+
+  if (values.length === 4 && missing.length > 0) {
+    return `Falta el puesto ${missing.join(", ")}.`;
+  }
+
+  return "";
+}
+
+function MatchPicker({ title, left, right, value, onPick, auto }) {
+  const disabled = auto || !left || !right;
+
+  return (
+    <Card className="rounded-2xl shadow-sm border-slate-200">
+      <CardContent className="p-4 space-y-3">
+        <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          {title}
+        </div>
+
+        {auto ? (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+            <div className="text-sm text-slate-700">
+              Este equipo pasa directo a octavos
+            </div>
+            <div className="font-bold text-emerald-700 text-lg">{left}</div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {[left, right].map((team) => (
+              <Button
+                key={team}
+                variant={value === team ? "default" : "outline"}
+                className="rounded-xl h-auto py-3 whitespace-normal"
+                disabled={disabled}
+                onClick={() => onPick(team)}
+              >
+                {team || "Pendiente"}
+              </Button>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function buildEmailPreview(prediction, finalPair, thirdPair) {
+  const { info, bracket } = prediction;
+
+  return `Hola ${info.name || ""},
+
+Tu predicción de la Polla Mundialista El Toke quedó registrada.
+
+Banda: ${info.band || ""}
+Campeón: ${bracket.campeon || "Pendiente"}
+Final: ${finalPair.left || "Pendiente"} vs ${finalPair.right || "Pendiente"}
+
+Tercer puesto: ${bracket.tercerPuesto || "Pendiente"}
+Partido por tercer puesto: ${thirdPair.left || "Pendiente"} vs ${
+    thirdPair.right || "Pendiente"
+  }
+
+Recuerda: en esta dinámica no se predicen mejores terceros. Por eso algunos equipos pasan directo a octavos dentro del bracket simplificado de El Toke.
+
+¡Gracias por participar!
+
+El Toke`;
+}
+
+export default function PollaMundialistaElToke() {
+  const [step, setStep] = useState(0);
+  const [info, setInfo] = useState({ name: "", band: "", email: "" });
+
+  const [rankings, setRankings] = useState(emptyRanking);
+  const [r32Winners, setR32Winners] = useState({});
+  const [r16Winners, setR16Winners] = useState({});
+  const [qfWinners, setQfWinners] = useState({});
+  const [sfWinners, setSfWinners] = useState({});
+  const [champion, setChampion] = useState("");
+  const [third, setThird] = useState("");
+
+  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const seeds = useMemo(() => getSeeds(rankings), [rankings]);
+
+  const r32Resolved = useMemo(() => {
+    const winners = { ...r32Winners };
+
+    r32.forEach((match) => {
+      if (match.right === "BYE") {
+        winners[match.id] = seedName(match.left, seeds);
+      }
+    });
+
+    return winners;
+  }, [r32Winners, seeds]);
+
+  const r16Pairs = round16.map(([leftMatchId, rightMatchId], index) => ({
+    id: `R16-${index + 1}`,
+    left: r32Resolved[leftMatchId],
+    right: r32Resolved[rightMatchId],
+  }));
+
+  const qfPairs = [
+    {
+      id: "QF-1",
+      left: r16Winners["R16-1"],
+      right: r16Winners["R16-2"],
+    },
+    {
+      id: "QF-2",
+      left: r16Winners["R16-3"],
+      right: r16Winners["R16-4"],
+    },
+    {
+      id: "QF-3",
+      left: r16Winners["R16-5"],
+      right: r16Winners["R16-6"],
+    },
+    {
+      id: "QF-4",
+      left: r16Winners["R16-7"],
+      right: r16Winners["R16-8"],
+    },
+  ];
+
+  const sfPairs = [
+    {
+      id: "SF-1",
+      left: qfWinners["QF-1"],
+      right: qfWinners["QF-2"],
+    },
+    {
+      id: "SF-2",
+      left: qfWinners["QF-3"],
+      right: qfWinners["QF-4"],
+    },
+  ];
+
+  const finalPair = {
+    left: sfWinners["SF-1"],
+    right: sfWinners["SF-2"],
+  };
+
+  const thirdPair = {
+    left:
+      sfPairs[0].left && sfPairs[0].right
+        ? sfWinners["SF-1"] === sfPairs[0].left
+          ? sfPairs[0].right
+          : sfPairs[0].left
+        : "",
+    right:
+      sfPairs[1].left && sfPairs[1].right
+        ? sfWinners["SF-2"] === sfPairs[1].left
+          ? sfPairs[1].right
+          : sfPairs[1].left
+        : "",
+  };
+
+  const groupErrors = useMemo(() => {
+    return GROUP_KEYS.reduce((acc, groupKey) => {
+      acc[groupKey] = getGroupError(rankings[groupKey]);
+      return acc;
+    }, {});
+  }, [rankings]);
+
+  const validGroups = GROUP_KEYS.every((groupKey) => {
+    const values = Object.values(rankings[groupKey]);
+    const uniqueValues = new Set(values);
+
+    return (
+      values.length === 4 &&
+      uniqueValues.size === 4 &&
+      ["1", "2", "3", "4"].every((position) => uniqueValues.has(position))
+    );
+  });
+
+  const prediction = {
+    info,
+    rankings,
+    bracket: {
+      ronda32: r32Resolved,
+      octavos: r16Winners,
+      cuartos: qfWinners,
+      semifinales: sfWinners,
+      campeon: champion,
+      tercerPuesto: third,
+    },
+    createdAt: new Date().toISOString(),
+  };
+
+  const emailPreview = buildEmailPreview(prediction, finalPair, thirdPair);
+
+  const whatsappMessage = encodeURIComponent(
+    `Hola El Toke, acabo de registrar mi predicción de la Polla Mundialista.
+
+Nombre: ${info.name}
+Banda: ${info.band}
+Campeón: ${champion}`
+  );
+
+  const whatsappUrl = `https://wa.me/573015829287?text=${whatsappMessage}`;
+
+  const submitPrediction = async () => {
+    if (!info.name || !info.band || !info.email) {
+      alert("Completa nombre, banda y correo.");
+      setStep(0);
+      return;
+    }
+
+    if (!champion || !third) {
+      alert("Falta elegir campeón y tercer puesto.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setSubmitted(false);
+
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8",
+        },
+        body: JSON.stringify(prediction),
+      });
+
+      setSubmitted(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      console.error(error);
+      alert(
+        "No pudimos registrar la predicción. Intenta de nuevo o escríbenos por WhatsApp."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const screens = [
+    "Datos",
+    "Grupos",
+    "Ronda 32",
+    "Octavos",
+    "Cuartos",
+    "Semifinales",
+    "Final",
+    "Resumen",
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 p-4 md:p-8">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl md:text-5xl font-black tracking-tight">
+              Polla Mundialista El Toke
+            </h1>
+            <p className="text-slate-600 mt-2">
+              Modo web: una pregunta tras otra, sin llenar mejores terceros.
+            </p>
+          </div>
+
+          <div className="text-sm bg-white rounded-2xl shadow-sm border p-3">
+            Paso {step + 1} de {screens.length}:{" "}
+            <span className="font-bold">{screens[step]}</span>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-4 md:grid-cols-8 gap-2">
+          {screens.map((screen, index) => (
+            <button
+              key={screen}
+              onClick={() => setStep(index)}
+              className={`rounded-full px-3 py-2 text-center text-xs font-semibold transition ${
+                index === step
+                  ? "bg-slate-900 text-white"
+                  : "bg-white border hover:bg-slate-100"
+              }`}
+            >
+              {screen}
+            </button>
+          ))}
+        </div>
+
+        <motion.div
+          key={step}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-4"
+        >
+          {step === 0 && (
+            <Card className="rounded-2xl shadow-sm">
+              <CardContent className="p-6 space-y-4">
+                <h2 className="text-2xl font-bold">Datos del participante</h2>
+
+                <div className="grid md:grid-cols-3 gap-4">
+                  <Input
+                    placeholder="Nombre"
+                    value={info.name}
+                    onChange={(event) =>
+                      setInfo({ ...info, name: event.target.value })
+                    }
+                  />
+
+                  <Input
+                    placeholder="Banda"
+                    value={info.band}
+                    onChange={(event) =>
+                      setInfo({ ...info, band: event.target.value })
+                    }
+                  />
+
+                  <Input
+                    placeholder="Correo para confirmación"
+                    type="email"
+                    value={info.email}
+                    onChange={(event) =>
+                      setInfo({ ...info, email: event.target.value })
+                    }
+                  />
+                </div>
+
+                <p className="text-sm text-slate-500">
+                  La predicción se cerrará antes del primer partido. Después no
+                  se puede modificar.
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
+          {step === 1 && (
+            <div className="space-y-4">
+              <Card className="rounded-2xl shadow-sm">
+                <CardContent className="p-4 text-sm text-slate-600">
+                  Elige el puesto de cada selección. Si ya escogiste un puesto
+                  dentro del grupo, ese número no vuelve a aparecer para los
+                  demás equipos.
+                </CardContent>
+              </Card>
+
+              <div className="grid md:grid-cols-3 gap-4">
+                {GROUP_KEYS.map((groupKey) => (
+                  <Card key={groupKey} className="rounded-2xl shadow-sm">
+                    <CardContent className="p-4 space-y-3">
+                      <h3 className="text-xl font-black">Grupo {groupKey}</h3>
+
+                      {GROUPS[groupKey].map((team) => (
+                        <div key={team} className="flex items-center gap-3">
+                          <div className="flex-1 font-medium">{team}</div>
+
+                          <GroupPositionSelect
+                            groupKey={groupKey}
+                            team={team}
+                            rankings={rankings}
+                            setRankings={setRankings}
+                          />
+                        </div>
+                      ))}
+
+                      {groupErrors[groupKey] && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+                          {groupErrors[groupKey]}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-4">
+              <Card className="rounded-2xl border-emerald-200 bg-emerald-50 shadow-sm">
+                <CardContent className="p-4 text-sm text-emerald-900">
+                  Para simplificar la dinámica, no pedimos predicción de mejores
+                  terceros. Por eso, cuando el bracket real tendría un cruce
+                  contra un mejor tercero, el equipo que sí predijiste pasa
+                  directo a octavos dentro del bracket El Toke. Esto evita
+                  confusión y hace que todos jueguen con las mismas reglas.
+                </CardContent>
+              </Card>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                {r32.map((match) => {
+                  const left = seedName(match.left, seeds);
+                  const right = seedName(match.right, seeds);
+
+                  return (
+                    <MatchPicker
+                      key={match.id}
+                      title={`${match.label} (${match.left}${
+                        match.right !== "BYE" ? ` vs ${match.right}` : ""
+                      })`}
+                      left={left}
+                      right={right}
+                      value={r32Resolved[match.id]}
+                      auto={match.right === "BYE"}
+                      onPick={(team) =>
+                        setR32Winners({
+                          ...r32Winners,
+                          [match.id]: team,
+                        })
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="grid md:grid-cols-2 gap-4">
+              {r16Pairs.map((match) => (
+                <MatchPicker
+                  key={match.id}
+                  title={match.id}
+                  {...match}
+                  value={r16Winners[match.id]}
+                  onPick={(team) =>
+                    setR16Winners({
+                      ...r16Winners,
+                      [match.id]: team,
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="grid md:grid-cols-2 gap-4">
+              {qfPairs.map((match) => (
+                <MatchPicker
+                  key={match.id}
+                  title={match.id}
+                  {...match}
+                  value={qfWinners[match.id]}
+                  onPick={(team) =>
+                    setQfWinners({
+                      ...qfWinners,
+                      [match.id]: team,
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
+
+          {step === 5 && (
+            <div className="grid md:grid-cols-2 gap-4">
+              {sfPairs.map((match) => (
+                <MatchPicker
+                  key={match.id}
+                  title={match.id}
+                  {...match}
+                  value={sfWinners[match.id]}
+                  onPick={(team) =>
+                    setSfWinners({
+                      ...sfWinners,
+                      [match.id]: team,
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
+
+          {step === 6 && (
+            <div className="grid md:grid-cols-2 gap-4">
+              <MatchPicker
+                title="Final"
+                left={finalPair.left}
+                right={finalPair.right}
+                value={champion}
+                onPick={setChampion}
+              />
+
+              <MatchPicker
+                title="Tercer puesto"
+                left={thirdPair.left}
+                right={thirdPair.right}
+                value={third}
+                onPick={setThird}
+              />
+            </div>
+          )}
+
+          {step === 7 && (
+            <Card className="rounded-2xl shadow-sm">
+              <CardContent className="p-6 space-y-6">
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                  <div>
+                    <h2 className="text-2xl font-black">
+                      Resumen de predicción
+                    </h2>
+                    <p className="text-slate-500 text-sm mt-1">
+                      Revisa la información antes de confirmar.
+                    </p>
+                  </div>
+
+                  {submitted && (
+                    <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2 text-emerald-700 text-sm font-semibold">
+                      Predicción registrada. Enviamos la confirmación al correo
+                      indicado.
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div className="rounded-2xl border bg-slate-50 p-4">
+                    <div className="text-xs uppercase tracking-wide text-slate-500 font-bold">
+                      Participante
+                    </div>
+                    <div className="font-bold mt-1">
+                      {info.name || "Sin nombre"}
+                    </div>
+                    <div className="text-slate-600">
+                      {info.band || "Sin banda"}
+                    </div>
+                    <div className="text-slate-600">
+                      {info.email || "Sin correo"}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border bg-slate-50 p-4">
+                    <div className="text-xs uppercase tracking-wide text-slate-500 font-bold">
+                      Campeón
+                    </div>
+                    <div className="text-3xl font-black mt-1">
+                      {champion || "Pendiente"}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border bg-slate-50 p-4">
+                    <div className="text-xs uppercase tracking-wide text-slate-500 font-bold">
+                      Tercer puesto
+                    </div>
+                    <div className="text-3xl font-black mt-1">
+                      {third || "Pendiente"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  <Card className="rounded-2xl shadow-none">
+                    <CardContent className="p-4">
+                      <h3 className="font-black mb-3">Final</h3>
+                      <div className="text-lg">
+                        {finalPair.left || "Pendiente"}{" "}
+                        <span className="text-slate-400">vs</span>{" "}
+                        {finalPair.right || "Pendiente"}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="rounded-2xl shadow-none">
+                    <CardContent className="p-4">
+                      <h3 className="font-black mb-3">Tercer puesto</h3>
+                      <div className="text-lg">
+                        {thirdPair.left || "Pendiente"}{" "}
+                        <span className="text-slate-400">vs</span>{" "}
+                        {thirdPair.right || "Pendiente"}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <Card className="rounded-2xl border-slate-200 shadow-none">
+                  <CardContent className="p-4 space-y-2">
+                    <h3 className="font-black">Correo de confirmación</h3>
+                    <p className="text-sm text-slate-500">
+                      Vista previa del mensaje que recibirá el participante.
+                    </p>
+                    <div className="rounded-xl bg-slate-50 border p-4 whitespace-pre-line text-sm">
+                      {emailPreview}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {submitted ? (
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 space-y-4">
+                    <div>
+                      <h3 className="text-2xl font-black text-emerald-800">
+                        ¡Predicción registrada!
+                      </h3>
+                      <p className="text-emerald-800 mt-2">
+                        Tu predicción quedó guardada y enviamos una confirmación
+                        al correo indicado. Revisa también spam o promociones si
+                        no la ves en la bandeja principal.
+                      </p>
+                    </div>
+
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex rounded-xl bg-emerald-700 px-4 py-3 font-bold text-white hover:bg-emerald-800"
+                    >
+                      Preguntar por WhatsApp a El Toke
+                    </a>
+                  </div>
+                ) : (
+                  <div className="flex flex-col md:flex-row gap-3">
+                    <Button
+                      className="rounded-xl"
+                      onClick={submitPrediction}
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting
+                        ? "Registrando..."
+                        : "Listo, registrar predicción"}
+                    </Button>
+
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-900 hover:bg-slate-100"
+                    >
+                      Tengo una pregunta por WhatsApp
+                    </a>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </motion.div>
+
+        <div className="flex justify-between pt-4">
+          <Button
+            variant="outline"
+            className="rounded-xl"
+            disabled={step === 0}
+            onClick={() => setStep(step - 1)}
+          >
+            Atrás
+          </Button>
+
+          {step < screens.length - 1 && (
+            <Button
+              className="rounded-xl"
+              disabled={step === 1 && !validGroups}
+              onClick={() => setStep(Math.min(step + 1, screens.length - 1))}
+            >
+              {step === 1 && !validGroups
+                ? "Completa los grupos"
+                : "Siguiente"}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
